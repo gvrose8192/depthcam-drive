@@ -36,7 +36,7 @@ The robot will enter the WAIT state again.
 
 Obstacle Avoidance Behavior
 
-When an obstacle is detected within the stop_distance parameter (default: 0.5m):
+When an obstacle is detected within the stop_distance parameter (default: 0.9 m, calibrated for rear-mounted camera):
 1. The robot immediately stops and transitions to OBSTACLE_AVOID state
 2. Robot attempts to find a clear path through multiple spin attempts:
    - Attempt 1: Spin ~45° then check for clear path
@@ -50,7 +50,7 @@ Parameters (can be set at runtime with ros2 param set):
 - linear_speed: Forward velocity magnitude (default: 0.2 m/s)
 - angular_speed: Spin velocity for turns (default: 0.5 rad/s)
 - move_distance: Distance to travel in forward phases (default: 1.25 m)
-- stop_distance: Obstacle detection threshold (default: 0.5 m)
+- stop_distance: Obstacle detection threshold (default: 0.9 m, calibrated for rear-mounted camera)
 - spin_speed: Spin speed when avoiding obstacles (default: 1.0 rad/s)
 - max_spin_attempts: Number of attempts to find clear path before giving up (default: 4)
 - attempt_timeout: Seconds to wait between spin attempts (default: 2.5 s)
@@ -66,5 +66,5 @@ Debug the obstacle detection:
 
 Memory Optimizations Applied
 
-- Timer polling reduced to 500ms (reduced from original 33ms in simple_drive_node)
+- Timer polling reduced to 100ms for faster obstacle detection (reduced from original ~300ms in simple_drive_node)
 - Message objects reused instead of created fresh on each callback
