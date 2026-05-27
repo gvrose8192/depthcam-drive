@@ -1,0 +1,70 @@
+Depth Camera Drive with Point Cloud Obstacle Avoidance
+
+This ROS 2 package implements a finite state machine that controls a robot's movement sequence:
+- **Forward** → **Spin 180°** → **Forward (backward relative to original heading)** → **Spin 180° to face original direction** → **Done**
+
+The robot uses depth camera point cloud data from `/depth_cam/depth/points` for obstacle avoidance.
+
+How to build and run.
+
+Clone the repo:
+git clone https://github.com/gvrose8192/SimpleDrive.git
+
+From the ros2_ws directory build it:
+colcon build --packages-select depth_cam_drive
+
+Source the installation:
+source install/setup.bash
+
+In a terminal Run it:
+ros2 run depth_cam_drive depth_cam_drive_node
+
+The robot will enter the WAIT state.
+
+Optional: Start reset service node (separate terminal):
+ros2 run depth_cam_drive reset_service_depth_cam
+
+Trigger movement sequence:
+ros2 service call /depth_cam_drive/start std_srvs/srv/Trigger
+
+After running it movement sequence the robot will enter the DONE state.
+
+Run the reset sequence to move back to the WAIT state:
+ros2 service call /depth_cam_drive/reset std_srvs/srv/Trigger
+
+The robot will enter the WAIT state again.
+
+Obstacle Avoidance Behavior
+
+When an obstacle is detected within the stop_distance parameter (default: 0.5m):
+1. The robot immediately stops and transitions to OBSTACLE_AVOID state
+2. Robot attempts to find a clear path through multiple spin attempts:
+   - Attempt 1: Spin ~45° then check for clear path
+   - Attempt 2: Spin another ~45° (total ~90°) then check
+   - Attempt 3: Spin another ~45° (total ~135°) then check
+   - Attempt 4: Spin another ~45° (total ~180°) then check
+3. After each attempt, if path is clear (~1 second spin), resume movement
+4. If obstacle persists beyond max_spin_attempts, robot transitions to DONE state
+
+Parameters (can be set at runtime with ros2 param set):
+- linear_speed: Forward velocity magnitude (default: 0.2 m/s)
+- angular_speed: Spin velocity for turns (default: 0.5 rad/s)
+- move_distance: Distance to travel in forward phases (default: 1.25 m)
+- stop_distance: Obstacle detection threshold (default: 0.5 m)
+- spin_speed: Spin speed when avoiding obstacles (default: 1.0 rad/s)
+- max_spin_attempts: Number of attempts to find clear path before giving up (default: 4)
+- attempt_timeout: Seconds to wait between spin attempts (default: 2.5 s)
+
+Depth Camera Setup
+
+Make sure your depth camera publishes to /depth_cam/depth/points with sensor_msgs/PointCloud2 messages.
+The point cloud should contain x, y, z fields for 3D position data.
+
+Debug the obstacle detection:
+- Check if points are being received: ros2 info /depth_cam/depth/points
+- Verify coordinate system: check if y>0 or z>0 represents forward direction
+
+Memory Optimizations Applied
+
+- Timer polling reduced to 500ms (reduced from original 33ms in simple_drive_node)
+- Message objects reused instead of created fresh on each callback
