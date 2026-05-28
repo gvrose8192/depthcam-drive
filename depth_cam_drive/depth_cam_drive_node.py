@@ -252,6 +252,9 @@ class DepthCamDriveNode(Node):
                 self.twist.linear.x = 0.0
                 self.twist.angular.z = 0.0
                 self.publisher_.publish(self.twist)
+                # Reset spin attempt counter when entering OBSTACLE_AVOID from FORWARD_1
+                self.spin_attempt_num = 0
+                self.spin_attempt_time = None
             else:
                 self.twist.linear.x = self.linear_speed
                 self.twist.angular.z = 0.0
@@ -330,6 +333,9 @@ class DepthCamDriveNode(Node):
                 self.twist.linear.x = 0.0
                 self.twist.angular.z = 0.0
                 self.publisher_.publish(self.twist)
+                # Reset spin attempt counter when entering OBSTACLE_AVOID from TURN_SPIN
+                self.spin_attempt_num = 0
+                self.spin_attempt_time = None
             else:
                 self.twist.linear.x = 0.0
                 self.twist.angular.z = -self.angular_speed
@@ -349,6 +355,9 @@ class DepthCamDriveNode(Node):
                 self.twist.linear.x = 0.0
                 self.twist.angular.z = 0.0
                 self.publisher_.publish(self.twist)
+                # Reset spin attempt counter when entering OBSTACLE_AVOID from FORWARD_2
+                self.spin_attempt_num = 0
+                self.spin_attempt_time = None
             else:
                 speed = self.linear_speed  # moving backward relative to original heading
                 self.twist.linear.x = speed
@@ -367,6 +376,9 @@ class DepthCamDriveNode(Node):
                 self.twist.linear.x = 0.0
                 self.twist.angular.z = 0.0
                 self.publisher_.publish(self.twist)
+                # Reset spin attempt counter when entering OBSTACLE_AVOID from FINISH_SPIN
+                self.spin_attempt_num = 0
+                self.spin_attempt_time = None
             else:
                 self.twist.linear.x = 0.0
                 self.twist.angular.z = -self.angular_speed  # Right turn for 180°
