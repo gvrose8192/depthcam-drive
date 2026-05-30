@@ -103,7 +103,6 @@ class DepthCamDriveNode(Node):
         NOTE: Depth cameras may output in millimeters - check 'is_bigendian' or point format
               Some RGB-D sensors use float32 with mm scale, some use meters.
         """
-        self.get_logger().info("DEBUG: find_closest_obstacle called - checking for obstacles")
         if self.cloud_message is None:
             return None
 
@@ -123,11 +122,6 @@ class DepthCamDriveNode(Node):
         # Get point_step and row_step for calculating positions
         point_step = getattr(self.cloud_message, 'point_step', 16)
         row_step = getattr(self.cloud_message, 'row_step', point_step)
-
-        self.get_logger().debug(f"DEBUG: PointCloud2 meta - x_offset={x_offset}, y_offset={y_offset}, z_offset={z_offset}, "
-                                f"point_step={point_step}, row_step={row_step}, width={self.cloud_message.width}, "
-                                f"is_bigendian={getattr(self.cloud_message, 'is_bigendian', False)}, "
-                                f"range_max={getattr(self.cloud_message, 'range_max', 'N/A')}")
 
         # Read raw buffer from ROS message
         buf = bytearray(self.cloud_message.data) if isinstance(self.cloud_message.data, bytes) else self.cloud_message.data
@@ -161,12 +155,6 @@ class DepthCamDriveNode(Node):
 
                 total_points_read += 1
 
-                # DEBUG: Log the first point we successfully read to verify parsing is correct
-                if total_points_read == 1:
-                    self.get_logger().info(
-                        f"DEBUG: First point parsed - x={x_bytes:.2f}m, z_raw={z_bytes:.2f}m. "
-                        f"After calibration offset (+0.4m), distance relative to front bumper = {z_calibrated:.2f}m."
-                    )
                 # Camera reads from its position at rear of vehicle, not front bumper
                 # Offset ~0.4m adjusts distance to be relative to front bumper
                 z_calibrated = z_bytes + 0.4
@@ -184,10 +172,7 @@ class DepthCamDriveNode(Node):
         if not found_any:
             num_points = self.cloud_message.width * getattr(self.cloud_message, 'height', 1) if hasattr(self.cloud_message, 'height') else self.cloud_message.width
 
-            self.get_logger().info(
-                f"DEBUG: No obstacles found. "
-                f"Points analyzed: {total_points_read}/{num_points} total."
-            )
+            # No obstacles found in current scan. Check that depth camera topic is active and valid.
 
             # Helpful troubleshooting for rear-mounted camera setup
             self.get_logger().info(
@@ -199,10 +184,7 @@ class DepthCamDriveNode(Node):
             return None
 
         # Obstacle detected - display calibrated distance from front bumper
-        self.get_logger().info(
-            f"DEBUG: Obstacle detected at {closest_dist:.2f}m from front bumper. "
-            f"Calibrated point_step={point_step}, is_bigendian={is_bigendian}"
-        )
+        self.get_logger().info(f"Obstacle at {closest_dist:.2f}m from front bumper.")
         return closest_dist if closest_dist < 4.5 else None
 
     def handle_start(self, request, response):
@@ -279,14 +261,13 @@ class DepthCamDriveNode(Node):
 
                 # Check if obstacle has cleared enough to resume forward movement
                 if obstacle_dist is not None and obstacle_dist > self.stop_distance:
-                    self.get_logger().info(f"Path clear (obstacle dist={obstacle_dist:.2f}m), resuming FORWARD_1")
+                    self.get_logger().info(f"Path clear (dist={obstacle_dist:.2f}m), resuming FORWARD_1")
                     self.state = 'FORWARD_1'
                     self.action_start_time = now
                 else:
                     # Obstacle still present, begin spin cycle
                     if self.spin_attempt_num <= self.max_spin_attempts:
                         self.spin_attempt_num += 1
-                        self.get_logger().debug(f"Spin attempt {self.spin_attempt_num}/{self.max_spin_attempts} to check for clear path")
             elif obstacle_dist is not None and self.spin_attempt_num > 0:
                 # In middle of spin cycle, increment if still blocked
                 if obstacle_dist <= self.stop_distance:
