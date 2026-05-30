@@ -137,6 +137,47 @@ The code reuses `self.cloud_message` instead of creating new PointCloud2 objects
 ### State Transitions
 All state transitions happen in the main timer callback (`drive_callback`) with obstacle avoidance checks taking priority. The OBSTACLE_AVOID state overrides all movement commands and handles spinning logic internally.
 
+## Related Project: simple_drive (LIDAR-based Obstacle Avoidance)
+
+The `/home/ubuntu/ros2_ws/src/simple_drive` directory contains a LIDAR-based implementation for comparison with the depth camera version.
+
+### Comparison: LIDAR vs Depth Camera
+
+| Aspect | simple_drive (LIDAR) | depth_cam_drive (Depth Camera) |
+|--------|----------------------|-------------------------------|
+| **Sensor** | `sensor_msgs/LaserScan` from `/scan` topic | `sensor_msgs/PointCloud2` from `/depth_cam/depth/points` |
+| **Data Format** | Array of ranges with pre-calculated angles | Raw byte buffer requiring struct unpacking |
+| **Memory** | Message object reused naturally | Manual field parsing to avoid new objects |
+| **Calibration** | No calibration needed (forward-facing LIDAR) | +0.4m offset for rear-mounted camera |
+| **Polling Rate** | 20ms (50Hz) in simple_drive_node.py | 100ms (100Hz) for faster detection |
+
+### Key Differences in Code
+
+**LIDAR Parsing (simple_drive)**: Uses direct array access
+```python
+# Simple range array with pre-calculated angles
+ranges = self.scan_message.ranges
+for i, distance in enumerate(ranges):
+    angle = angle_min + i * angle_increment
+```
+
+**Depth Camera Parsing (depth_cam_drive)**: Requires struct unpacking on raw bytes
+```python
+# Manual byte buffer parsing for PointCloud2
+buf = bytearray(self.cloud_message.data)
+x_bytes = struct.unpack('<f', buf[x_pos:x_pos+4])[0]
+z_bytes = struct.unpack('<f', buf[z_pos:z_pos+4])[0]
+```
+
+### LIDAR Implementation Notes (from simple_drive)
+
+- **Timer**: Runs at 50ms intervals (`timer_period = 0.05`) in `obstacle_avoidance_node.py`
+- **State Machine**: Similar structure with WAIT, FORWARD_1, TURN_SPIN, FORWARD_2, FINISH_SPIN, DONE, OBSTACLE_AVOID states
+- **Spin Logic**: Accumulates angle over time, checks for clear path every ~0.6s
+- **Parameters**: Uses same parameter names and defaults (except `stop_distance = 0.5` vs `1.1`)
+
+See `simple_drive/README` in the sibling directory for build/run instructions.
+
 ## Package Dependencies (package.xml)
 
 - `rclpy`: ROS 2 Python client library
